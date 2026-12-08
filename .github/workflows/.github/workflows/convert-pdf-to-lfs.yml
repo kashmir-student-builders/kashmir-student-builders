@@ -1,0 +1,35 @@
+name: Convert PDFs to Git LFS
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - '**.pdf'
+
+permissions:
+  contents: write
+
+jobs:
+  lfs-convert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          lfs: true
+
+      - name: Configure Git and LFS
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git lfs install
+          git lfs track "*.pdf"
+          git add .gitattributes
+
+      - name: Migrate all existing and new PDFs to Git LFS
+        run: |
+          git lfs migrate import --include="*.pdf" --yes
+          git push origin main --force
