@@ -31,5 +31,5 @@ jobs:
 
       - name: Migrate all existing and new PDFs to Git LFS
         run: |
-          git lfs migrate import --include="*.pdf" --yes
+          git lfs migrate import --include="*.pdf" --everything --yes
           git push origin main --force
