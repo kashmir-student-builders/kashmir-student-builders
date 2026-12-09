@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kashmir Student Builders - Mocks & PDFs</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background: #f4f4f9; }
+    .container { max-width: 800px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+    h2 { color: #333; border-bottom: 2px solid #007bff; padding-bottom: 10px; }
+    .item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid #eee; }
+    .btn { padding: 8px 15px; border-radius: 5px; text-decoration: none; color: white; font-weight: bold; font-size: 14px; }
+    .btn-live { background: #28a745; }
+    .btn-pdf { background: #dc3545; }
+    iframe { width: 100%; height: 95vh; border: none; }
+    #live-container { display: none; }
+    .back-bar { background: #222; color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
+    .back-btn { background: #ff9800; color: black; padding: 6px 12px; text-decoration: none; border-radius: 4px; font-weight: bold; }
+  </style>
+</head>
+<body>
+
+  <div id="list-container" class="container">
+    <h2>Latest Mock Tests & Study PDFs</h2>
+    <div id="release-list">Loading all releases...</div>
+  </div>
+
+  <div id="live-container">
+    <div class="back-bar">
+      <span id="mock-title">Live Mock Test</span>
+      <a href="viewer.html" class="back-btn">← Back to All Tests</a>
+    </div>
+    <iframe id="mock-frame"></iframe>
+  </div>
+
+  <script>
+    const username = 'kashmir-student-builders';
+    const repo = 'kashmir-student-builders';
+    const urlParams = new URLSearchParams(window.location.search);
+    const liveFileUrl = urlParams.get('live');
+    const protocol = 'https:' + '//';
+
+    if (liveFileUrl) {
+      document.getElementById('list-container').style.display = 'none';
+      document.getElementById('live-container').style.display = 'block';
+      
+      const proxyHost = ['api', 'allorigins', 'win'].join('.');
+      const proxyUrl = protocol + proxyHost + '/get?url=' + encodeURIComponent(liveFileUrl);
+      
+      fetch(proxyUrl)
+        .then(res => res.json())
+        .then(data => {
+          const iframe = document.getElementById('mock-frame');
+          iframe.srcdoc = data.contents;
+        })
+        .catch(() => {
+          document.getElementById('mock-frame').srcdoc = "<h3 style='padding:20px;color:red;'>Error loading test. Please refresh.</h3>";
+        });
+    } else {
+      const apiHost = ['api', 'github', 'com'].join('.');
+      const apiUrl = protocol + apiHost + '/repos/' + username + '/' + repo + '/releases';
+      
+      fetch(apiUrl)
+        .then(res => res.json())
+        .then(releases => {
+          let allAssets = [];
+          releases.forEach(release => {
+            release.assets.forEach(asset => allAssets.push(asset));
+          });
+
+          allAssets.sort((a, b) => new Date(b.updated_at) - new Date(a.updated_at));
+
+          const listDiv = document.getElementById('release-list');
+          listDiv.innerHTML = '';
+
+          allAssets.forEach(asset => {
+            const name = asset.name;
+            const downloadUrl = asset.browser_download_url;
+            const date = new Date(asset.updated_at).toLocaleDateString();
+            const isHtml = name.toLowerCase().endsWith('.html');
+
+            const row = document.createElement('div');
+            row.className = 'item';
+
+            if (isHtml) {
+              const liveLink = `viewer.html?live=${encodeURIComponent(downloadUrl)}`;
+              row.innerHTML = `
+                <div><strong>${name}</strong><br><small>Uploaded: ${date}</small></div>
+                <a href="${liveLink}" class="btn btn-live">Start Live Test</a>
+              `;
+            } else if (name.toLowerCase().endsWith('.pdf')) {
+              row.innerHTML = `
+                <div><strong>${name}</strong><br><small>Uploaded: ${date}</small></div>
+                <a href="${downloadUrl}" class="btn btn-pdf">Download PDF</a>
+              `;
+            }
+            listDiv.appendChild(row);
+          });
+        })
+        .catch(() => {
+          document.getElementById('release-list').innerHTML = 'Error loading releases. Check if repository is Public.';
+        });
+    }
+  </script>
+</body>
+</html>
